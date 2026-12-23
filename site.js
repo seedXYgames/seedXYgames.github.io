@@ -3,16 +3,16 @@ const host=document.querySelector('#seed-render');
 let controller;
 try { const product=await loadProduct(host.dataset.product); controller=product.mount(host,{place:'stage',mode:'auto',color:'listen',params:{turn:1,interactive:0}}); } catch(error) { console.warn('Seed render:',error); }
 let first='listen',second='wait',nonce=0;
-const words={listen:'Ascolta',explore:'Esplora',wait:'Aspetta',act:'Agisci'};
+const words={listen:'Listen',explore:'Explore',wait:'Wait',act:'Act'};
 const variants={listenwait:'listen',listenact:'mixed',explorewait:'explore',exploreact:'wait'};
 function mix(){
  let hash=2166136261; for(const c of `${first}:${second}:${nonce}`){hash^=c.charCodeAt(0);hash=Math.imul(hash,16777619);}
  const seed=(hash>>>0)%1000001;
  document.querySelector('#seed-value').textContent=String(seed).padStart(6,'0');
- document.querySelector('#seed-note').textContent=`${words[first]} × ${words[second]}. Un nuovo punto di partenza.`;
+ document.querySelector('#seed-note').textContent=`${words[first]} × ${words[second]}. A new starting point.`;
  for(const [id,game] of [['seed-dark','the-dark-seed'],['seed-hospital','the-hospital-seed']]) document.getElementById(id).href=`https://seedxygames.github.io/${game}/?seed=${seed}`;
  const color=variants[first+second]; controller?.setColor(color);
- host.setAttribute('aria-label',`Semi 3D: ${words[first]} e ${words[second]}`);
+ host.setAttribute('aria-label',`3D seeds: ${words[first]} and ${words[second]}`);
 }
 for(const button of document.querySelectorAll('[data-choice]'))button.addEventListener('click',()=>{
  const group=button.dataset.choice;

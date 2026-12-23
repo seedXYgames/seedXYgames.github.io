@@ -8,7 +8,7 @@ Static GitHub Pages home for The Dark Seed and The Hospital Seed.
 
 ## Content and assets
 
-- `index.html`, `style.css`: responsive Italian home page.
+- `index.html`, `style.css`: responsive English home page.
 - `site.js`: seed illustration and the two impulse controls. The combination is an illustration, not a claim about specific game events. Only the supported `?seed=` number is sent to games.
 - `seedxy-auth.js`: existing shared Firebase account and save system, retained unchanged.
 - `auth-loader.js`: loads the retained account system near the Passport or on demand.
