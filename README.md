@@ -9,6 +9,7 @@ Static GitHub Pages home for The Dark Seed and The Hospital Seed.
 ## Content and assets
 
 - `index.html`, `style.css`: responsive English home page.
+- `assets/seedxy.svg`, `assets/favicon.svg`, `assets/apple-touch-icon.png`: official SeedXY Games logo and icons. `assets/images/seedxy-card.png` is the preview image shown when a SeedXY link is shared.
 - `site.js`: seed illustration and the two impulse controls. The combination is an illustration, not a claim about specific game events. Only the supported `?seed=` number is sent to games.
 - `seedxy-auth.js`: the shared SeedXY account and cloud save, used by this site and by every game (see below).
 - `auth-loader.js`: loads the retained account system near the Passport or on demand.

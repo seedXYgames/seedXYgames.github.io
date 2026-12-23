@@ -28,3 +28,5 @@ footer.passport-section.closing>.wrap{display:flex;flex-direction:column;row-gap
 @media(min-width:640px){.seed-layout.grid>.seed-copy{grid-column:span 5}.seed-layout.grid>.seed-art{grid-column:span 7}.passport-layout.grid>.passport-card,.passport-layout.grid>.passport-world{grid-column:span 6}}
 @media(max-width:639px){.passport-layout.grid{align-items:stretch}.passport-world{width:100%}.hero--film h1{font-size:40px}}
 @media(min-width:640px) and (max-width:1023px){.game-image{aspect-ratio:1}}
+
+.nav__logo img{height:50px;width:auto;display:block}@media(max-width:639px){.nav__logo img{height:34px}}
