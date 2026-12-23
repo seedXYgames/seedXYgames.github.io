@@ -1,6 +1,6 @@
     // Passport reactive sync
     window.addEventListener('seedxy:state-changed', (e) => {
-      const { isLoggedIn, user, tdsProgress, thsProgress, saveData } = e.detail;
+      const { isLoggedIn, user, tdsProgress, thsProgress } = e.detail;
       const guestView = document.getElementById('passport-guest-view');
       const userView = document.getElementById('passport-user-view');
       const navBtn = document.getElementById('nav-auth-btn');
@@ -14,11 +14,12 @@
 
       if (guestView) guestView.style.display = 'none';
       if (userView) userView.style.display = 'block';
-      if (navBtn) navBtn.textContent = '' + (user.name || user.login);
+      if (navBtn) navBtn.textContent = user.name;
 
-      document.getElementById('pp-avatar').src = user.avatar || '';
-      document.getElementById('pp-name').textContent = user.name || user.login;
-      document.getElementById('pp-login').textContent = '@' + user.login;
+      const avatar = document.getElementById('pp-avatar');
+      avatar.hidden = !user.avatar;
+      if (user.avatar) avatar.src = user.avatar;
+      document.getElementById('pp-name').textContent = user.name;
 
       const tdsShifts = tdsProgress?.completed || 0;
       const thsShifts = thsProgress?.completed || 0;
