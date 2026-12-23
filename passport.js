@@ -8,7 +8,7 @@
       if (!isLoggedIn || !user) {
         if (guestView) guestView.style.display = 'block';
         if (userView) userView.style.display = 'none';
-        if (navBtn) navBtn.textContent = 'Accedi ↗';
+        if (navBtn) navBtn.textContent = 'Sign in ↗';
         return;
       }
 
@@ -35,15 +35,15 @@
       document.getElementById('pp-stat-tasks').textContent = totalTasks;
       document.getElementById('pp-stat-ach').textContent = totalAch;
 
-      document.getElementById('pp-dark-badge').textContent = tdsShifts + ' turni';
-      document.getElementById('pp-hosp-badge').textContent = thsShifts + ' turni';
+      document.getElementById('pp-dark-badge').textContent = tdsShifts + ' shifts';
+      document.getElementById('pp-hosp-badge').textContent = thsShifts + ' shifts';
 
       // Render Dark Seed achievements
       const darkContainer = document.getElementById('pp-dark-achs');
       if (darkContainer) {
         const u = Object.keys(tdsProgress?.unlocked || {});
         if (u.length === 0) {
-          darkContainer.innerHTML = '<span class="passport-ach-badge">Nessun obiettivo ancora</span>';
+          darkContainer.innerHTML = '<span class="passport-ach-badge">No achievements yet</span>';
         } else {
           darkContainer.innerHTML = u.map(k => `<span class="passport-ach-badge unlocked">🌲 ${k}</span>`).join('');
         }
@@ -54,7 +54,7 @@
       if (hospContainer) {
         const u = Object.keys(thsProgress?.unlocked || {});
         if (u.length === 0) {
-          hospContainer.innerHTML = '<span class="passport-ach-badge">Nessun obiettivo ancora</span>';
+          hospContainer.innerHTML = '<span class="passport-ach-badge">No achievements yet</span>';
         } else {
           hospContainer.innerHTML = u.map(k => `<span class="passport-ach-badge unlocked">🏥 ${k}</span>`).join('');
         }

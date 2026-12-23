@@ -1,7 +1,7 @@
 {
   "id": "choice-seeds",
-  "name": "Semi delle scelte",
-  "label": "Tre semi organici, con radici intrecciate, ruotano lentamente",
+  "name": "Choice seeds",
+  "label": "Three organic seeds with intertwined roots, slowly rotating",
   "angle": -12,
   "camera": {
     "elev": 12
@@ -16,22 +16,22 @@
   "colors": [
     {
       "id": "listen",
-      "name": "Terra bruciata",
+      "name": "Burnt earth",
       "accent": "#754535"
     },
     {
       "id": "explore",
-      "name": "Muschio",
+      "name": "Moss",
       "accent": "#465f52"
     },
     {
       "id": "wait",
-      "name": "Cenere",
+      "name": "Ash",
       "accent": "#938876"
     },
     {
       "id": "mixed",
-      "name": "Incrocio",
+      "name": "Crossbreed",
       "accent": "#725c36"
     }
   ],
