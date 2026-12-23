@@ -1,31 +1,27 @@
 const host=document.querySelector('#seed-render');
+const output=document.querySelector('#seed-value');
+const colors=['listen','explore','wait','mixed'];
 let controller;
-let first='listen',second='wait',nonce=0;
-const words={listen:'Listen',explore:'Explore',wait:'Wait',act:'Act'};
-const variants={listenwait:'listen',listenact:'mixed',explorewait:'explore',exploreact:'wait'};
-function mix(){
- let hash=2166136261; for(const c of `${first}:${second}:${nonce}`){hash^=c.charCodeAt(0);hash=Math.imul(hash,16777619);}
- const seed=(hash>>>0)%1000001;
- document.querySelector('#seed-value').textContent=String(seed).padStart(6,'0');
- document.querySelector('#seed-note').textContent=`${words[first]} × ${words[second]}. A new starting point.`;
+let seed=Number(output.textContent);
+// The color follows from the seed, so the same number always looks the same.
+const colorOf=value=>colors[value%colors.length];
+function show(value){
+ seed=value;
+ output.textContent=String(seed);
  for(const [id,game] of [['seed-dark','the-dark-seed'],['seed-hospital','the-hospital-seed']]) document.getElementById(id).href=`https://seedxygames.github.io/${game}/?seed=${seed}`;
- const color=variants[first+second]; controller?.setColor(color);
- host.setAttribute('aria-label',`3D seeds: ${words[first]} and ${words[second]}`);
+ controller?.setColor(colorOf(seed));
 }
-for(const button of document.querySelectorAll('[data-choice]'))button.addEventListener('click',()=>{
- const group=button.dataset.choice;
- for(const peer of document.querySelectorAll(`[data-choice="${group}"]`))peer.setAttribute('aria-pressed',String(peer===button));
- if(group==='a')first=button.value;else second=button.value;
- mix();
+document.querySelector('#new-seed').addEventListener('click',()=>{
+ let next;
+ // The games accept 0 to 1,000,000. A new color every time shows that the seed changed.
+ do next=Math.floor(Math.random()*1000001); while(colorOf(next)===colorOf(seed));
+ show(next);
 });
-document.querySelector('#remix').addEventListener('click',()=>{nonce++;mix()});
-// The illustration mixes impulses; the game receives only its supported numeric seed.
-mix();
-// The 3D seeds load on their own: if they fail, the choices above still work and a still image takes their place.
+// The 3D seeds load on their own: if they fail, the button still works and a still image takes their place.
 try {
  const {loadProduct}=await import('./assets/objects/product-render/build.js');
  const product=await loadProduct(host.dataset.product);
- controller=product.mount(host,{place:'stage',mode:'auto',color:variants[first+second],params:{turn:1,interactive:0}});
+ controller=product.mount(host,{place:'stage',mode:'auto',color:colorOf(seed),params:{turn:1,interactive:0}});
 } catch(error) {
  console.warn('Seed render:',error);
  host.innerHTML=host.querySelector('noscript')?.textContent??'';
