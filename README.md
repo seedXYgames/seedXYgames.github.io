@@ -24,13 +24,15 @@ Deploy by pushing the main branch to the existing GitHub Pages repository.
 
 ## Player account and cloud save
 
-Players sign in with Google; guests can play and their progress is added to the account when they sign in. All games live on `seedxygames.github.io`, so one sign-in covers them all.
+Players have one account and sign in with Google or GitHub; guests can play and their progress is added to the account when they sign in. All games live on `seedxygames.github.io`, so one sign-in covers them all.
 
 Firebase project `seedxy-games`, one-time setup in the [console](https://console.firebase.google.com/project/seedxy-games):
 
-1. **Authentication > Get started > Sign-in method**: enable Google.
+1. **Authentication > Get started > Sign-in method**: enable Google and GitHub. GitHub needs an [OAuth app](https://github.com/organizations/seedXYgames/settings/applications/new) with callback URL `https://seedxy-games.firebaseapp.com/__/auth/handler`; paste its Client ID and Client secret in Firebase, never in this repository.
 2. **Authentication > Settings > Authorized domains**: add `seedxygames.github.io`.
 3. **Firestore Database**: create the database in production mode, then publish the contents of `firestore.rules` in the Rules tab.
+
+Google and GitHub with the same email lead to the same account: Firebase refuses to open a second one, and the script links the two at the next sign-in. Keep **Authentication > Settings > User account linking** on one account per email. With different emails, the player links the second one from the account panel.
 
 To add a game:
 

@@ -1,6 +1,6 @@
 /**
  * SeedXY Games: one player account and cloud save for every game.
- * Firebase Auth (Google sign-in) + Cloud Firestore, one document per player: users/{uid}.
+ * Firebase Auth (Google or GitHub, same account) + Cloud Firestore, one document per player: users/{uid}.
  *
  * This is the only copy. Games load it from https://seedxygames.github.io/seedxy-auth.js,
  * so a fix here reaches every game. See README.md for how to add a game.
@@ -12,6 +12,10 @@ import {
   GoogleAuthProvider, 
   GithubAuthProvider, 
   signOut, 
+  linkWithPopup,
+  linkWithCredential,
+  updateProfile,
+  getAdditionalUserInfo,
   onAuthStateChanged 
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import { 
@@ -45,9 +49,6 @@ const GAMES = [
   { id: 'ths', key: 'ths.progress.v1', path: 'the-hospital-seed', name: 'The Hospital Seed', icon: '🏥' },
 ];
 
-/** Sign-in buttons shown to players. Add 'github' only after enabling it in the Firebase console. */
-const PROVIDERS = ['google'];
-
 const LS_USER = 'seedxy.user';
 /** uid the progress on this device belongs to; absent while playing as a guest. */
 const LS_OWNER = 'seedxy.owner';
@@ -61,6 +62,8 @@ let cloudData = null;
 let cloudReady = false;
 let syncError = false;
 let panelOpen = false;
+/** GitHub or Google sign-in refused because the email already has an account: linked at the next sign-in. */
+let pendingLink = null;
 let unsubscribeFirestore = null;
 
 /** A game keeps the player's language on its UI root; the site keeps it on <html>. */
@@ -177,30 +180,84 @@ function loginErrorMessage(code) {
       return tr('Il browser ha bloccato la finestra di accesso. Consenti i popup e riprova.', 'Your browser blocked the sign-in window. Allow pop-ups and try again.');
     case 'auth/network-request-failed':
       return tr('Nessuna connessione. Riprova tra poco.', 'No connection. Try again in a moment.');
-    case 'auth/account-exists-with-different-credential':
-      return tr('Questa email usa già un altro metodo di accesso.', 'This email already uses another sign-in method.');
+    case 'auth/credential-already-in-use':
+    case 'auth/email-already-in-use':
+      return tr('Questo accesso è già collegato a un altro account SeedXY.', 'This sign-in already belongs to another SeedXY account.');
     default:
       return tr('Accesso non disponibile al momento. I progressi restano su questo dispositivo.', 'Sign-in is unavailable right now. Your progress stays on this device.');
   }
 }
 
+/** The player closed the window or pressed the button twice: nothing to report. */
+const isCancelled = (err) => err.code === 'auth/popup-closed-by-user' || err.code === 'auth/cancelled-popup-request';
+
 async function login(provider) {
   try {
     const res = await signInWithPopup(auth, provider);
+    // Many GitHub profiles have no display name: use the GitHub username.
+    const username = getAdditionalUserInfo(res)?.username;
+    if (!res.user.displayName && username) await updateProfile(res.user, { displayName: username }).catch(() => {});
+    if (pendingLink) await linkPending(res.user);
+    saveUser();
     showToast(tr('Ciao, ', 'Welcome, ') + playerName(res.user) + '!');
     togglePanel(false);
   } catch (err) {
-    // The player closed the window or pressed the button twice: nothing to report.
-    if (err.code === 'auth/popup-closed-by-user' || err.code === 'auth/cancelled-popup-request') return;
+    if (isCancelled(err)) return;
+    if (err.code === 'auth/account-exists-with-different-credential') {
+      // Same email, other provider. Never open a second account: ask for the first one and link this to it.
+      pendingLink = {
+        credential: (provider === githubProvider ? GithubAuthProvider : GoogleAuthProvider).credentialFromError(err),
+        email: err.customData?.email,
+        use: provider === githubProvider ? 'google' : 'github',
+      };
+      togglePanel(true);
+      return;
+    }
     console.error('SeedXY sign-in:', err.code, err.message);
     showToast(loginErrorMessage(err.code));
   }
+}
+
+async function linkPending(user) {
+  const { credential, email } = pendingLink;
+  pendingLink = null;
+  // Only for the account the refused sign-in was about, not whichever account signs in next.
+  if (!credential || !email || user.email !== email) return;
+  try {
+    await linkWithCredential(user, credential);
+  } catch (err) {
+    console.warn('SeedXY link:', err.code);
+  }
+}
+
+/** Adds the other provider to the signed-in account, for players whose two emails differ. */
+async function link(provider) {
+  if (!currentUser) return;
+  try {
+    await linkWithPopup(currentUser, provider);
+    showToast(tr('Collegato: ora puoi accedere in entrambi i modi.', 'Linked: you can now sign in either way.'));
+    refreshPanel();
+  } catch (err) {
+    if (isCancelled(err)) return;
+    console.error('SeedXY link:', err.code, err.message);
+    showToast(loginErrorMessage(err.code));
+  }
+}
+
+function saveUser() {
+  if (!currentUser) return;
+  const { name, avatar } = publicUser();
+  localStorage.setItem(LS_USER, JSON.stringify({ name, avatar }));
+  refreshPanel();
+  broadcastState();
 }
 
 // Global API
 const SeedXY = {
   loginWithGoogle: () => login(googleProvider),
   loginWithGithub: () => login(githubProvider),
+  linkGoogle: () => link(googleProvider),
+  linkGithub: () => link(githubProvider),
 
   async logout() {
     const saved = await withTimeout(reconcile());
@@ -247,8 +304,7 @@ onAuthStateChanged(auth, (user) => {
   cloudReady = false;
   syncError = false;
   if (user) {
-    const { name, avatar } = publicUser();
-    localStorage.setItem(LS_USER, JSON.stringify({ name, avatar }));
+    saveUser();
     unsubscribeFirestore = onSnapshot(doc(db, 'users', user.uid), (snap) => {
       // Offline, the cache answers "no document": acting on it could overwrite a better cloud save.
       if (snap.metadata.fromCache && !cloudReady) return;
@@ -466,9 +522,9 @@ function renderFAB() {
   fab.setAttribute('aria-label', fab.title);
 }
 
-const PROVIDER_BUTTONS = {
-  google: { action: 'loginWithGoogle', label: () => tr('Continua con Google', 'Continue with Google'), icon: `<svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/></svg>` },
-  github: { action: 'loginWithGithub', label: () => tr('Continua con GitHub', 'Continue with GitHub'), icon: `<svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>` },
+const PROVIDERS = {
+  google: { id: 'google.com', name: 'Google', login: 'loginWithGoogle', link: 'linkGoogle', icon: `<svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/></svg>` },
+  github: { id: 'github.com', name: 'GitHub', login: 'loginWithGithub', link: 'linkGithub', icon: `<svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>` },
 };
 
 function renderMainPanel() {
@@ -479,14 +535,18 @@ function renderMainPanel() {
   const close = `<button data-sx="close" aria-label="${tr('Chiudi', 'Close')}" style="background:none;border:none;color:rgba(255,255,255,0.6);cursor:pointer;font-size:1.2rem">&times;</button>`;
 
   if (!currentUser) {
+    const choices = pendingLink ? [PROVIDERS[pendingLink.use]] : Object.values(PROVIDERS);
+    const text = pendingLink
+      ? tr(`Hai già un account SeedXY con questa email. Entra con ${choices[0].name}: da qui in poi funzioneranno entrambi.`, `You already have a SeedXY account with this email. Continue with ${choices[0].name}: from then on both will work.`)
+      : tr('Un account per tutti i giochi SeedXY. Quello che hai già giocato su questo dispositivo viene aggiunto al tuo account.', 'One account for every SeedXY game. What you have already played on this device is added to your account.');
     panel.innerHTML = `
       <div class="sx-login-box">
         <div style="display:flex;align-items:center;justify-content:space-between">
           <div class="sx-login-title">SeedXY Passport</div>
           ${close}
         </div>
-        <div class="sx-login-desc">${tr('Un account per tutti i giochi SeedXY. Quello che hai già giocato su questo dispositivo viene aggiunto al tuo account.', 'One account for every SeedXY game. What you have already played on this device is added to your account.')}</div>
-        ${PROVIDERS.map((p) => PROVIDER_BUTTONS[p]).map((b) => `<button class="sx-btn sx-btn-gen" data-sx="${b.action}">${b.icon} ${b.label()}</button>`).join('')}
+        <div class="sx-login-desc">${text}</div>
+        ${choices.map((p) => `<button class="sx-btn sx-btn-gen" data-sx="${p.login}">${p.icon} ${tr('Continua con', 'Continue with')} ${p.name}</button>`).join('')}
       </div>`;
     return;
   }
@@ -494,6 +554,9 @@ function renderMainPanel() {
   const status = syncError
     ? tr('Salvataggio online non disponibile', 'Online save unavailable')
     : cloudReady ? tr('Progressi salvati online', 'Progress saved online') : tr('Sincronizzazione…', 'Syncing…');
+
+  const linked = currentUser.providerData.map((d) => d.providerId);
+  const unlinked = Object.values(PROVIDERS).filter((p) => !linked.includes(p.id));
 
   panel.innerHTML = `
     <div class="sx-panel-head">
@@ -513,6 +576,7 @@ function renderMainPanel() {
       <div class="sx-stat-row"><span>${tr('Obiettivi', 'Achievements')}</span><span class="sx-stat-val">${Object.keys(p?.unlocked || {}).length}</span></div>
     </div>`;
     }).join('')}
+    ${unlinked.length ? `<div class="sx-section">${unlinked.map((p) => `<button class="sx-btn sx-btn-gen" data-sx="${p.link}">${p.icon} ${tr('Collega', 'Link')} ${p.name}</button>`).join('')}</div>` : ''}
     <div class="sx-section" style="display:flex;gap:8px">
       <button class="sx-btn sx-btn-gen" style="flex:1" data-sx="syncNow">${tr('Salva ora', 'Save now')}</button>
       <button class="sx-btn sx-btn-out" style="flex:1" data-sx="logout">${tr('Esci', 'Sign out')}</button>
@@ -521,6 +585,7 @@ function renderMainPanel() {
 
 function togglePanel(force) {
   panelOpen = typeof force === 'boolean' ? force : !panelOpen;
+  if (!panelOpen) pendingLink = null;
   renderMainPanel();
 }
 
