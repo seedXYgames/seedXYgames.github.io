@@ -1,7 +1,5 @@
-import {loadProduct} from './assets/objects/product-render/build.js';
 const host=document.querySelector('#seed-render');
 let controller;
-try { const product=await loadProduct(host.dataset.product); controller=product.mount(host,{place:'stage',mode:'auto',color:'listen',params:{turn:1,interactive:0}}); } catch(error) { console.warn('Seed render:',error); }
 let first='listen',second='wait',nonce=0;
 const words={listen:'Listen',explore:'Explore',wait:'Wait',act:'Act'};
 const variants={listenwait:'listen',listenact:'mixed',explorewait:'explore',exploreact:'wait'};
@@ -23,3 +21,12 @@ for(const button of document.querySelectorAll('[data-choice]'))button.addEventLi
 document.querySelector('#remix').addEventListener('click',()=>{nonce++;mix()});
 // The illustration mixes impulses; the game receives only its supported numeric seed.
 mix();
+// The 3D seeds load on their own: if they fail, the choices above still work and a still image takes their place.
+try {
+ const {loadProduct}=await import('./assets/objects/product-render/build.js');
+ const product=await loadProduct(host.dataset.product);
+ controller=product.mount(host,{place:'stage',mode:'auto',color:variants[first+second],params:{turn:1,interactive:0}});
+} catch(error) {
+ console.warn('Seed render:',error);
+ host.innerHTML=host.querySelector('noscript')?.textContent??'';
+}
