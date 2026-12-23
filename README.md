@@ -11,7 +11,7 @@ Static GitHub Pages home for The Dark Seed and The Hospital Seed.
 - `index.html`, `style.css`: responsive English home page.
 - `assets/seedxy.svg`, `assets/favicon.svg`, `assets/apple-touch-icon.png`: official SeedXY Games logo and icons. `assets/images/seedxy-card.png` is the preview image shown when a SeedXY link is shared.
 - `site.js`: seed illustration and the two impulse controls. The combination is an illustration, not a claim about specific game events. Only the supported `?seed=` number is sent to games.
-- `seedxy-auth.js`: existing shared Firebase account and save system, retained unchanged.
+- `seedxy-auth.js`: the shared SeedXY account and cloud save, used by this site and by every game (see below).
 - `auth-loader.js`: loads the retained account system near the Passport or on demand.
 - `passport.js`: existing progress binding, retained with the new page.
 - `assets/images/forest-hero.webp`: original The Dark Seed `docs/screenshots/env-dusk-vista.png`.
@@ -22,3 +22,24 @@ Static GitHub Pages home for The Dark Seed and The Hospital Seed.
 The supplied taste motion, layout, rendering and moment modules are copied without modifications. The generated stills provide fallback images on phones, with reduced motion, or without WebGL. The site remains usable without JavaScript; the seed controls require JavaScript.
 
 Deploy by pushing the main branch to the existing GitHub Pages repository.
+
+## Player account and cloud save
+
+Players have one account and sign in with Google or GitHub; guests can play and their progress is added to the account when they sign in. All games live on `seedxygames.github.io`, so one sign-in covers them all.
+
+Firebase project `seedxy-games`, one-time setup in the [console](https://console.firebase.google.com/project/seedxy-games):
+
+1. **Authentication > Get started > Sign-in method**: enable Google and GitHub. GitHub needs an [OAuth app](https://github.com/organizations/seedXYgames/settings/applications/new) with callback URL `https://seedxy-games.firebaseapp.com/__/auth/handler`; paste its Client ID and Client secret in Firebase, never in this repository.
+2. **Authentication > Settings > Authorized domains**: add `seedxygames.github.io`.
+3. **Firestore Database**: create the database in production mode, then publish the contents of `firestore.rules` in the Rules tab.
+
+Google and GitHub with the same email lead to the same account: Firebase refuses to open a second one, and the script links the two at the next sign-in. Keep **Authentication > Settings > User account linking** on one account per email. With different emails, the player links the second one from the account panel.
+
+To add a game:
+
+1. Save its progress as one plain JSON object under one `localStorage` key. Numbers must be counters or records that only grow (the higher value wins when two devices are merged); lists are united.
+2. Add a line to `GAMES` in `seedxy-auth.js`.
+3. In the game's `index.html`: `<script type="module" src="https://seedxygames.github.io/seedxy-auth.js"></script>`.
+4. After writing to `localStorage`, call `window.SeedXY?.syncLocalProgress()`. Set `data-screen` to `menu`, `summary` or `achievements` on the UI root when the account button may show.
+
+The page gets a `seedxy:state-changed` event when the player signs in or out and when progress arrives from the cloud.
