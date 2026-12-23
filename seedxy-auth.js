@@ -1,6 +1,7 @@
 /**
  * SeedXY Games: one player account and cloud save for every game.
  * Firebase Auth (Google or GitHub, same account) + Cloud Firestore, one document per player: users/{uid}.
+ * Each player picks one permanent, unique username: usernames/{lowercase name}. firestore.rules enforces both.
  *
  * This is the only copy. Games load it from https://seedxygames.github.io/seedxy-auth.js,
  * so a fix here reaches every game. See README.md for how to add a game.
@@ -14,8 +15,6 @@ import {
   signOut, 
   linkWithPopup,
   linkWithCredential,
-  updateProfile,
-  getAdditionalUserInfo,
   onAuthStateChanged 
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import { 
@@ -23,6 +22,7 @@ import {
   doc, 
   getDoc, 
   setDoc, 
+  writeBatch,
   onSnapshot 
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
@@ -61,6 +61,10 @@ let cloudData = null;
 /** True once the server (not the offline cache) has told us what the cloud holds. */
 let cloudReady = false;
 let syncError = false;
+/** The player's permanent username; null until the cloud, or this device's copy, tells us. */
+let username = null;
+/** True while a username is being saved: Firestore shows the write here before the server accepts it. */
+let claiming = false;
 let panelOpen = false;
 /** GitHub or Google sign-in refused because the email already has an account: linked at the next sign-in. */
 let pendingLink = null;
@@ -140,7 +144,6 @@ async function reconcile() {
   if (!Object.keys(upload).length) { syncError = false; return true; }
   try {
     await setDoc(doc(db, 'users', uid), {
-      user: { name: playerName(currentUser) },
       updatedAt: Date.now(),
       ...upload,
     }, { merge: true });
@@ -157,12 +160,53 @@ async function reconcile() {
 /** Firestore waits for the network instead of failing, so give up after a few seconds. */
 const withTimeout = (promise, ms = 6000) => Promise.race([promise, new Promise((r) => setTimeout(() => r(false), ms))]);
 
-function playerName(user) {
-  return user.displayName || (user.email || '').split('@')[0] || tr('Giocatore', 'Player');
+// ── Username ────────────────────────────────────────────────────────────────
+
+/** Same limits as firestore.rules. */
+const USERNAME = /^[A-Za-z0-9_]{3,16}$/;
+
+/** Signed in, and the cloud says no username was chosen yet. */
+const needsUsername = () => !!currentUser && cloudReady && !username;
+
+/** Remembered with its uid, so another account on this device never shows the wrong name. */
+function rememberedUsername(uid) {
+  try {
+    const u = JSON.parse(localStorage.getItem(LS_USER) || 'null');
+    return u?.uid === uid && u.name ? u.name : null;
+  } catch { return null; }
 }
 
+/** Resolves to null when the name was saved, or to the message to show. */
+async function claimUsername(name) {
+  if (!USERNAME.test(name)) return tr('Usa da 3 a 16 caratteri: lettere, numeri o _.', 'Use 3 to 16 characters: letters, numbers or _.');
+  const uid = currentUser.uid;
+  const ref = doc(db, 'usernames', name.toLowerCase());
+  const taken = tr('Questo nome è già preso. Provane un altro.', 'That name is taken. Try another one.');
+  claiming = true;
+  try {
+    if ((await getDoc(ref)).exists()) return taken;
+    // Both or neither: the rules refuse a name without its player, and a second name.
+    const batch = writeBatch(db);
+    batch.set(ref, { uid, name });
+    batch.set(doc(db, 'users', uid), { username: name }, { merge: true });
+    await batch.commit();
+  } catch (err) {
+    console.warn('SeedXY username:', err);
+    // Someone may have taken it in the meantime.
+    const now = await getDoc(ref).catch(() => null);
+    if (now?.exists() && now.data().uid !== uid) return taken;
+    if (!now?.exists()) return tr('Non riesco a salvare il nome. Riprova tra poco.', 'Could not save the name. Try again in a moment.');
+  } finally {
+    claiming = false;
+  }
+  username = name;
+  saveUser();
+  return null;
+}
+
+/** What the site and the games see. `name` is the username, never the Google or GitHub name. */
 function publicUser() {
-  return currentUser ? { uid: currentUser.uid, name: playerName(currentUser), avatar: currentUser.photoURL || '' } : null;
+  return currentUser ? { uid: currentUser.uid, name: username ?? tr('Giocatore', 'Player'), username, avatar: currentUser.photoURL || '' } : null;
 }
 
 function broadcastState() {
@@ -194,12 +238,7 @@ const isCancelled = (err) => err.code === 'auth/popup-closed-by-user' || err.cod
 async function login(provider) {
   try {
     const res = await signInWithPopup(auth, provider);
-    // Many GitHub profiles have no display name: use the GitHub username.
-    const username = getAdditionalUserInfo(res)?.username;
-    if (!res.user.displayName && username) await updateProfile(res.user, { displayName: username }).catch(() => {});
     if (pendingLink) await linkPending(res.user);
-    saveUser();
-    showToast(tr('Ciao, ', 'Welcome, ') + playerName(res.user) + '!');
     togglePanel(false);
   } catch (err) {
     if (isCancelled(err)) return;
@@ -246,8 +285,8 @@ async function link(provider) {
 
 function saveUser() {
   if (!currentUser) return;
-  const { name, avatar } = publicUser();
-  localStorage.setItem(LS_USER, JSON.stringify({ name, avatar }));
+  if (username) localStorage.setItem(LS_USER, JSON.stringify({ uid: currentUser.uid, name: username, avatar: currentUser.photoURL || '' }));
+  else localStorage.removeItem(LS_USER);
   refreshPanel();
   broadcastState();
 }
@@ -290,7 +329,10 @@ const SeedXY = {
       : tr('Salvataggio online non riuscito. I progressi restano su questo dispositivo.', 'Could not save online. Your progress stays on this device.'));
   },
 
+  /** { uid, name, username, avatar } or null. `username` is null until the player has chosen it. */
   getUser: publicUser,
+  /** Firebase ID token, for a game server that must verify who is connecting. Null when signed out. */
+  async getIdToken() { return currentUser ? currentUser.getIdToken() : null; },
   isLoggedIn() { return !!currentUser; },
   togglePanel(force) { togglePanel(force); },
 };
@@ -303,6 +345,7 @@ onAuthStateChanged(auth, (user) => {
   cloudData = null;
   cloudReady = false;
   syncError = false;
+  username = user ? rememberedUsername(user.uid) : null;
   if (user) {
     saveUser();
     unsubscribeFirestore = onSnapshot(doc(db, 'users', user.uid), (snap) => {
@@ -310,6 +353,8 @@ onAuthStateChanged(auth, (user) => {
       if (snap.metadata.fromCache && !cloudReady) return;
       cloudData = snap.data() ?? null;
       cloudReady = true;
+      if (!claiming) username = cloudData?.username ?? null;
+      saveUser();
       reconcile().then(refreshPanel);
     }, (err) => {
       console.warn('SeedXY cloud save:', err);
@@ -466,6 +511,15 @@ const CSS = `
   }
   #seedxy-toast.hidden { opacity: 0; transform: translateY(6px); }
 
+  .sx-input {
+    width: 100%; padding: 12px 14px !important; border-radius: 12px;
+    background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.3);
+    color: #fff; font-size: 1rem; pointer-events: all; user-select: text;
+  }
+  /* First sign-in: nothing else can be used until the username is chosen. */
+  #seedxy-root.sx-locked { inset: 0; align-items: center; justify-content: center; background: rgba(0,0,0,0.75); pointer-events: all; max-width: none !important; }
+  #seedxy-root.sx-locked #seedxy-fab { display: none; }
+
   /* In a game the account button only shows on the menu, profile and end-of-shift screens
      (the games put data-screen on their UI root), never while playing. */
   body.sx-in-game:not(:has([data-screen="menu"], [data-screen="achievements"], [data-screen="summary"])) #seedxy-root { display: none; }
@@ -518,7 +572,7 @@ function renderFAB() {
   const fab = document.getElementById('seedxy-fab');
   if (!fab) return;
   fab.innerHTML = avatar('', '<span class="sx-fab-icon">🌱</span>');
-  fab.title = currentUser ? playerName(currentUser) : tr('Accedi e salva i progressi', 'Sign in and save your progress');
+  fab.title = currentUser ? publicUser().name : tr('Accedi e salva i progressi', 'Sign in and save your progress');
   fab.setAttribute('aria-label', fab.title);
 }
 
@@ -530,8 +584,11 @@ const PROVIDERS = {
 function renderMainPanel() {
   const panel = document.getElementById('seedxy-panel');
   if (!panel) return;
-  panel.className = panelOpen ? '' : 'hidden';
-  if (!panelOpen) return;
+  const mustChoose = needsUsername();
+  document.getElementById('seedxy-root').classList.toggle('sx-locked', mustChoose);
+  panel.className = panelOpen || mustChoose ? '' : 'hidden';
+  if (mustChoose) { renderUsernameForm(panel); return; }
+  if (!panelOpen) { panel.replaceChildren(); return; }
   const close = `<button data-sx="close" aria-label="${tr('Chiudi', 'Close')}" style="background:none;border:none;color:rgba(255,255,255,0.6);cursor:pointer;font-size:1.2rem">&times;</button>`;
 
   if (!currentUser) {
@@ -562,7 +619,7 @@ function renderMainPanel() {
     <div class="sx-panel-head">
       ${avatar('sx-avatar', '<div class="sx-avatar-ph">👤</div>')}
       <div class="sx-panel-head-info">
-        <div class="sx-user-name">${esc(playerName(currentUser))}</div>
+        <div class="sx-user-name">${esc(publicUser().name)}</div>
         <div class="sx-user-sub">${status}</div>
       </div>
       ${close}
@@ -581,6 +638,36 @@ function renderMainPanel() {
       <button class="sx-btn sx-btn-gen" style="flex:1" data-sx="syncNow">${tr('Salva ora', 'Save now')}</button>
       <button class="sx-btn sx-btn-out" style="flex:1" data-sx="logout">${tr('Esci', 'Sign out')}</button>
     </div>`;
+}
+
+/** First sign-in: the only ways out are choosing a username or signing out. */
+function renderUsernameForm(panel) {
+  if (panel.querySelector('#sx-username')) return; // keep what the player is typing
+  panel.innerHTML = `
+    <form class="sx-login-box" novalidate>
+      <label class="sx-login-title" for="sx-username">${tr('Scegli il tuo nome utente', 'Choose your username')}</label>
+      <div class="sx-login-desc">${tr('È il nome che gli altri vedranno in tutti i giochi SeedXY. Sceglilo bene: non potrai più cambiarlo.', 'It is the name others will see in every SeedXY game. Choose well: you cannot change it later.')}</div>
+      <input id="sx-username" class="sx-input" maxlength="16" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="sx-username-msg">
+      <div id="sx-username-msg" class="sx-login-desc" role="alert">${tr('Da 3 a 16 caratteri: lettere, numeri o _.', '3 to 16 characters: letters, numbers or _.')}</div>
+      <button class="sx-btn sx-btn-gen" type="submit">${tr('Conferma per sempre', 'Confirm for good')}</button>
+      <button class="sx-btn sx-btn-out" type="button" data-sx="logout">${tr('Esci', 'Sign out')}</button>
+    </form>`;
+  const input = panel.querySelector('#sx-username');
+  const submit = panel.querySelector('[type=submit]');
+  panel.querySelector('form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    submit.disabled = true;
+    const error = await claimUsername(input.value.trim());
+    if (error) {
+      panel.querySelector('#sx-username-msg').textContent = error;
+      submit.disabled = false;
+      input.focus();
+      return;
+    }
+    togglePanel(false);
+    showToast(tr('Ciao, ', 'Welcome, ') + username + '!');
+  });
+  input.focus();
 }
 
 function togglePanel(force) {
