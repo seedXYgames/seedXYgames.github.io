@@ -35,6 +35,8 @@ Firebase project `seedxy-games`, one-time setup in the [console](https://console
 
 Google and GitHub with the same email lead to the same account: Firebase refuses to open a second one, and the script links the two at the next sign-in. Keep **Authentication > Settings > User account linking** on one account per email. With different emails, the player links the second one from the account panel.
 
+At the first sign-in the player must choose a username. It is unique (ignoring upper and lower case), permanent, and the only name other players may see. In a game: `window.SeedXY?.getUser()?.username`, null until it is chosen. A game server verifies the player with the Firebase ID token from `await window.SeedXY.getIdToken()`, then checks that the `uid` in `usernames/{lowercase username}` (publicly readable) is the one in the token.
+
 To add a game:
 
 1. Save its progress as one plain JSON object under one `localStorage` key. Numbers must be counters or records that only grow (the higher value wins when two devices are merged); lists are united.
