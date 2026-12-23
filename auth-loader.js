@@ -9,3 +9,7 @@ for(const button of document.querySelectorAll('[data-account-action]'))button.ad
 });
 if('IntersectionObserver' in window){const observer=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){ensureAccount().catch(()=>{pending=null});observer.disconnect()}},{rootMargin:'250px'});observer.observe(document.querySelector('#passport'))}
 else ensureAccount().catch(()=>{pending=null});
+// "Sign in" and links to #passport open the account panel itself, wherever the page is scrolled.
+const openAccount=()=>ensureAccount().then(()=>window.SeedXY.togglePanel(true));
+document.querySelector('#nav-auth-btn').addEventListener('click',event=>{event.preventDefault();openAccount().catch(()=>{pending=null;location.hash='passport'})});
+if(location.hash==='#passport')openAccount().catch(()=>{pending=null});
