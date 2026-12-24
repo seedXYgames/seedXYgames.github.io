@@ -1,6 +1,6 @@
 # SeedXY Games
 
-Static GitHub Pages home for The Dark Seed and The Hospital Seed.
+Static GitHub Pages site: the studio home (The Dark Seed, The Hospital Seed) and a page for Detector Contest, in development.
 
 ## Run locally
 
@@ -14,12 +14,11 @@ Static GitHub Pages home for The Dark Seed and The Hospital Seed.
 - `seedxy-auth.js`: the shared SeedXY account and cloud save, used by this site and by every game (see below).
 - `auth-loader.js`: loads the retained account system near the Passport or on demand.
 - `passport.js`: existing progress binding, retained with the new page.
-- `assets/images/forest-hero.webp`: original The Dark Seed `docs/screenshots/env-dusk-vista.png`.
-- `assets/images/dark-seed.webp`: original The Dark Seed `docs/screenshots/game-03-night-torch-cabin.png`.
-- `assets/images/hospital-seed.webp`: original Hospital Seed menu environment, captured from the local game with UI hidden. No plot events or patient data.
+- `detector-contest/`: the Detector Contest page. Images, pins and finds in `assets/detector/` come from the game.
+- `assets/images/dark-seed.webp`, `hospital-seed.webp`: screenshots of the current games.
 - `assets/objects/product-render/specs/choice-seeds.json`: custom seed model, created using the taste rendering system. Three organic shells and branching roots. The color follows from the seed number.
 
-The supplied taste motion, layout, rendering and moment modules are copied without modifications. The generated stills provide fallback images on phones, with reduced motion, or without WebGL. The site remains usable without JavaScript; the seed controls require JavaScript.
+The generated stills provide fallback images on phones, with reduced motion, or without WebGL. The site remains usable without JavaScript; the seed controls require JavaScript.
 
 Deploy by pushing the main branch to the existing GitHub Pages repository.
 

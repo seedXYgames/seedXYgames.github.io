@@ -17,8 +17,8 @@ p{color:var(--muted);text-wrap:pretty}a{color:var(--ink)}
 .actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
 .hero{position:relative}
 .hero>img{width:100%;height:calc(100svh - 73px);min-height:560px;max-height:1000px;object-fit:cover}
-.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,var(--bg) 0,#090b0acc 26%,#090b0a00 62%)}
-.hero-text{position:absolute;z-index:1;left:var(--pad);right:var(--pad);bottom:clamp(32px,5vw,72px)}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#090b0ab3 0,#090b0a66 45%,#090b0a00 62%,#090b0a00 86%,var(--bg) 100%)}
+.hero-text{position:absolute;z-index:1;left:var(--pad);right:var(--pad);top:clamp(32px,6.5vh,72px)}
 h1{font-size:clamp(42px,6vw,88px);line-height:1.02;letter-spacing:-.055em;max-width:11em}.hero-text p{font-size:19px;max-width:34em;margin-top:22px;color:#d5d6cd}
 .games{padding-block:clamp(72px,8vw,120px)}
 .game-pair{display:grid;grid-template-columns:1fr 1fr;gap:56px 32px;margin-top:40px}.game-pair article{display:flex;flex-direction:column;align-items:flex-start}
@@ -39,5 +39,5 @@ h1{font-size:clamp(42px,6vw,88px);line-height:1.02;letter-spacing:-.055em;max-wi
 footer{display:flex;flex-wrap:wrap;align-items:center;gap:20px 40px;padding-block:32px 40px}footer::before{content:"";flex-basis:100%;border-top:1px solid var(--line);margin-bottom:12px}footer nav{display:flex;flex-wrap:wrap;gap:4px 24px}footer nav a{padding-block:10px;text-decoration:none}footer nav a:hover{text-decoration:underline}footer p{font-size:15px;padding-right:72px}
 #seedxy-fab{background:#131613!important;border-color:#514438!important;box-shadow:none!important}#seedxy-panel{background:#111410!important;border-color:#41473b!important;max-width:calc(100vw - 32px)!important}#seedxy-panel.hidden{visibility:hidden}#seedxy-root,#seedxy-toast{max-width:calc(100vw - 32px)!important}
 @media(max-width:860px){.game-pair,.dc,.seed-grid,.passport-games-comparison{grid-template-columns:minmax(0,1fr)}.dc>img{min-height:0;aspect-ratio:4/3}.passport-stats-grid{grid-template-columns:1fr 1fr}}
-@media(max-width:639px){.nav{gap:8px;padding-block:9px}.nav-logo img{height:36px}.nav nav{margin-right:0;gap:0}.nav nav a{padding:12px 8px;font-size:15px}.nav-account{display:none}.hero>img{object-position:42% 50%}.hero-text p{font-size:17px}}
+@media(max-width:639px){.nav{gap:8px;padding-block:9px}.nav-logo img{height:36px}.nav nav{margin-right:0;gap:0}.nav nav a{padding:12px 8px;font-size:15px}.nav-account{display:none}.hero>img{object-position:26% 50%}.hero-text p{font-size:17px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.shot img{transition:none}}
