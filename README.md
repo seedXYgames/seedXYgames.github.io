@@ -14,7 +14,7 @@ Static GitHub Pages site: the studio home (The Dark Seed, The Hospital Seed) and
 - `seedxy-auth.js`: the shared SeedXY account and cloud save, used by this site and by every game (see below).
 - `auth-loader.js`: loads the retained account system near the Passport or on demand.
 - `passport.js`: existing progress binding, retained with the new page.
-- `detector-contest/`: the Detector Contest page. Images, pins and finds in `assets/detector/` come from the game.
+- `detector-contest/`: the Detector Contest page. Logo, images, pins, gear and finds in `assets/detector/` come from the game.
 - `assets/images/dark-seed.webp`, `hospital-seed.webp`: screenshots of the current games.
 - `assets/objects/product-render/specs/choice-seeds.json`: custom seed model, created using the taste rendering system. Three organic shells and branching roots. The color follows from the seed number.
 
