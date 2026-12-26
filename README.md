@@ -44,3 +44,4 @@ To add a game:
 4. After writing to `localStorage`, call `window.SeedXY?.syncLocalProgress()`. Set `data-screen` to `menu`, `summary` or `achievements` on the UI root when the account button may show.
 
 The page gets a `seedxy:state-changed` event when the player signs in or out and when progress arrives from the cloud.
+- `detector-contest/viewer/`: source of the 3D character and items on that page, built from the game's own code. With the game cloned next to this repository (`npm ci` run there), from this folder run `../../../detector-contest/node_modules/.bin/vite build` to refresh `detector-contest/app/` (never edit it by hand), then `python3 thumbs.py` for the small pictures in `assets/detector/items/`. Names, prices and numbers of items and outfits follow the game; the rest of the page is written by hand.
