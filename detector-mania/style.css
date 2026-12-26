@@ -1,4 +1,4 @@
-/* Detector Contest: the game's own palette (src/client/style.css in its repository). */
+/* Detector Mania: the game's own palette (src/client/style.css in its repository). */
 :root{--ink:#173f47;--deep:#0f2d34;--cream:#fbf1d8;--paper:#f3e3c0;--teal:#2a6b72;--copper:#b8733a;--orange:#d9762c;--brass:#dba83a;--text:#29474c;--display:"Lilita One","Trebuchet MS",sans-serif;--pad:clamp(20px,4.5vw,64px)}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:84px;-webkit-text-size-adjust:100%}

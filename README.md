@@ -1,6 +1,6 @@
 # SeedXY Games
 
-Static GitHub Pages site: the studio home (The Dark Seed, The Hospital Seed) and a page for Detector Contest, in development.
+Static GitHub Pages site: the studio home (The Dark Seed, The Hospital Seed) and a page for Detector Mania, in development.
 
 ## Run locally
 
@@ -14,7 +14,7 @@ Static GitHub Pages site: the studio home (The Dark Seed, The Hospital Seed) and
 - `seedxy-auth.js`: the shared SeedXY account and cloud save, used by this site and by every game (see below).
 - `auth-loader.js`: loads the retained account system near the Passport or on demand.
 - `passport.js`: existing progress binding, retained with the new page.
-- `detector-contest/`: the Detector Contest page. Logo, images, pins, gear and finds in `assets/detector/` come from the game.
+- `detector-mania/`: the Detector Mania page. Logo, images, pins, gear and finds in `assets/detector/` come from the game.
 - `assets/images/dark-seed.webp`, `hospital-seed.webp`: screenshots of the current games.
 - `assets/objects/product-render/specs/choice-seeds.json`: custom seed model, created using the taste rendering system. Three organic shells and branching roots. The color follows from the seed number.
 
@@ -44,4 +44,4 @@ To add a game:
 4. After writing to `localStorage`, call `window.SeedXY?.syncLocalProgress()`. Set `data-screen` to `menu`, `summary` or `achievements` on the UI root when the account button may show.
 
 The page gets a `seedxy:state-changed` event when the player signs in or out and when progress arrives from the cloud.
-- `detector-contest/viewer/`: source of the 3D character and items on that page, built from the game's own code. With the game cloned next to this repository (`npm ci` run there), from this folder run `../../../detector-contest/node_modules/.bin/vite build` to refresh `detector-contest/app/` (never edit it by hand), then `python3 thumbs.py` for the small pictures in `assets/detector/items/`. Names, prices and numbers of items and outfits follow the game; the rest of the page is written by hand.
+- `detector-mania/viewer/`: source of the 3D character and items on that page, built from the game's own code. With the game cloned next to this repository (`npm ci` run there), from this folder run `../../../detector-contest/node_modules/.bin/vite build` to refresh `detector-mania/app/` (never edit it by hand), then `python3 thumbs.py` for the small pictures in `assets/detector/items/`. Names, prices and numbers of items and outfits follow the game; the rest of the page is written by hand.
