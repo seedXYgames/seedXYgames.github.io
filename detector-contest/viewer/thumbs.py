@@ -16,7 +16,7 @@ def make(it):
         metal = Image.open(f'{src}/{key}-2.webp').convert('RGBA'); r, g, b, a = metal.split()
         def table(n): return [round(stops[min(7, v * 8 // 255)][n] + (stops[min(8, v * 8 // 255 + 1)][n] - stops[min(7, v * 8 // 255)][n]) * (v * 8 / 255 - min(7, v * 8 // 255))) for v in range(256)]
         im = Image.merge('RGBA', (*[r.point(table(n)) for n in range(3)], a)); im.alpha_composite(Image.open(f'{src}/{key}-rest.webp').convert('RGBA'))
-    im.resize((168, 168), Image.LANCZOS).save(f'{out}/{key}.webp', quality=80)
+    im.resize((264, 264), Image.LANCZOS).save(f'{out}/{key}.webp', quality=84)
 if __name__ == '__main__':
     os.makedirs(out, exist_ok=True)
     items = json.loads(subprocess.check_output(['node', '--input-type=module', '-e', js.replace('process.argv[1]', json.dumps('file://' + os.path.abspath(os.path.join(here, '../app/catalogue.js'))))]))

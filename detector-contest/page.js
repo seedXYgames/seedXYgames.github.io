@@ -22,7 +22,7 @@ const press = (box, on) => { for (const b of box.children) b.setAttribute('aria-
   const note = (s) => { $('suit-note').textContent = `${s.pieces.join(', ')}. From level ${s.level}, ${s.price.toLocaleString('en-US')} coins the set.`; };
   for (const s of suits) { const b = make('button', { type: 'button', textContent: s.name }); b.onclick = () => { set({ suit: s.style }); press($('suits'), b); note(s); }; $('suits').append(b); if (s.style === look.suit) { press($('suits'), b); note(s); } }
   cloth.forEach((c, i) => { const b = make('button', { type: 'button', ariaLabel: `Colour ${i + 1}` }); b.style.background = c; b.onclick = () => { set({ color: i }); press($('cloth'), b); }; $('cloth').append(b); if (!i) press($('cloth'), b); });
-  for (const [act, name] of [['search', 'Search'], ['dig', 'Dig'], ['pinpoint', 'Pinpoint'], ['run', 'Run'], ['jump', 'Jump'], ['cheer', 'Cheer']]) { const b = make('button', { type: 'button', textContent: name }); b.onclick = () => { set({ act }); press($('acts'), b); }; $('acts').append(b); if (act === 'search') press($('acts'), b); }
+  for (const [act, name] of [['search', 'Search'], ['dig', 'Dig'], ['pinpoint', 'Pinpoint']]) { const b = make('button', { type: 'button', textContent: name }); b.onclick = () => { set({ act }); press($('acts'), b); }; $('acts').append(b); if (act === 'search') press($('acts'), b); }
   $('plus').oninput = (e) => { $('plus-out').textContent = `+${e.target.value}`; set({ plus: +e.target.value }); };
   for (const d of detectors) $('det').append(make('option', { value: d.key, textContent: d.name, selected: d.key === look.detector }));
   $('det').onchange = (e) => set({ detector: e.target.value });
