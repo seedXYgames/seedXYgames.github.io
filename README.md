@@ -1,6 +1,6 @@
 # SeedXY Games
 
-Static GitHub Pages site: the studio home (The Dark Seed, The Hospital Seed) and a page for Detector Mania, in development.
+Static GitHub Pages site: the studio home (The Dark Seed, The Hospital Seed, The Traitors) and a page for Detector Mania, in development.
 
 ## Run locally
 
@@ -15,6 +15,7 @@ Static GitHub Pages site: the studio home (The Dark Seed, The Hospital Seed) and
 - `auth-loader.js`: loads the retained account system near the Passport or on demand.
 - `passport.js`: existing progress binding, retained with the new page.
 - `detector-mania/`: the Detector Mania page. Logo, images, pins, gear and finds in `assets/detector/` come from the game.
+- `the-traitors/`: the built game The Traitors, copied from `dist/` of its own repository (never edit it by hand). `assets/images/the-traitors.webp` and `the-traitors-logo.webp` are its picture and logo.
 - `assets/images/dark-seed.webp`, `hospital-seed.webp`: screenshots of the current games.
 - `assets/objects/product-render/specs/choice-seeds.json`: custom seed model, created using the taste rendering system. Three organic shells and branching roots. The color follows from the seed number.
 
